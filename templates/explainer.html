@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Editorial Essay Collage — explainer</title>
+<link rel="stylesheet" href="fonts/fonts-local.css">
+<style>
+  html, body { margin: 0; padding: 0; background: #141210; color: #f3efe5;
+    font-family: "Libre Baskerville", Georgia, serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  canvas#stage { display: block; width: 100%; height: auto; background: #000; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 4px; flex-wrap: wrap;
+    font-family: "Oswald", sans-serif; font-size: 15px; }
+  .bar button { font-family: "Oswald", sans-serif; font-size: 15px; padding: 6px 14px;
+    background: #f5f1e7; color: #1a1816; border: 0; cursor: pointer; }
+  .bar button:hover { background: #e7ddc4; }
+  .bar input[type=range] { flex: 1; min-width: 200px; accent-color: #b8483a; }
+  .bar .time { min-width: 120px; text-align: right; font-variant-numeric: tabular-nums; }
+  .bar label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .drop { border: 1px dashed #6b6257; padding: 10px 14px; margin-top: 4px; font-size: 14px; color: #b9ad97; }
+  .drop.over { border-color: #b8483a; color: #f3efe5; }
+  .vo { font-size: 14px; color: #b9ad97; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="stage" width="1280" height="720"></canvas>
+  <div class="bar">
+    <button id="playBtn">▶ Play</button>
+    <input id="scrub" type="range" min="0" max="60" step="0.01" value="0">
+    <span class="time" id="clock">0:00.0 / 1:00.0</span>
+    <label><input id="soundTgl" type="checkbox" checked> Sound</label>
+    <label><input id="loopTgl" type="checkbox" checked> Loop</label>
+    <button id="loadBtn">Load voiceover</button>
+    <input id="fileIn" type="file" accept="audio/*" style="display:none">
+  </div>
+  <div class="drop" id="drop">Or drop a voiceover audio file here — once loaded, the audio is the clock.</div>
+  <div class="vo" id="voState">No voiceover loaded — running on its own clock.</div>
+</div>
+<script src="lib/harness.js"></script>
+<script src="styles/editorial-collage.js"></script>
+<script src="my-style.js"></script>
+<script src="my-anim.js"></script>
+<script src="lib/sound.js"></script>
+<script>
+  window.__error = null;
+  window.onerror = (msg, src, line, col) => { window.__error = msg + ' @ ' + src + ':' + line + ':' + col; };
+  // DURATION comes from the project's style file (my-style.js): the end of
+  // the last VO line + ~1s. The scrub bar follows it.
+  const DURATION = window.MyStyle.DURATION;
+  window.DURATION = DURATION;
+  window.explainer = (ctx, W, H_, t) => window.MyStyle.explainer(ctx, W, H_, t);
+  window.scoreSound = (k) => window.MyStyle.scoreSound(k);
+  document.getElementById('scrub').max = DURATION;
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const playBtn = document.getElementById('playBtn');
+  const scrub = document.getElementById('scrub');
+  const clockEl = document.getElementById('clock');
+  const soundTgl = document.getElementById('soundTgl');
+  const loopTgl = document.getElementById('loopTgl');
+  const voState = document.getElementById('voState');
+
+  let audioEl = null, playing = false, soundOn = true, stopSound = null;
+  let ownBase = 0, ownT0 = 0, scrubbing = false;
+
+  const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(1).padStart(4, '0'); };
+  const currentT = () => {
+    if (audioEl) return audioEl.currentTime;
+    return playing ? ownBase + (performance.now() - ownT0) / 1000 : ownBase;
+  };
+  const drawFrame = (t) => {
+    t = Math.max(0, Math.min(DURATION, t));
+    window.MyStyle.explainer(ctx, 1280, 720, t);
+    if (!scrubbing) scrub.value = t;
+    clockEl.textContent = fmt(t) + ' / ' + fmt(DURATION);
+  };
+  const startScore = (t) => {
+    stopScore();
+    if (!soundOn) return;
+    try { stopSound = SOUND.live(window.scoreSound, t, { voiceover: true }); } catch (e) { window.__error = 'sound: ' + e.message; }
+  };
+  const stopScore = () => { if (stopSound) { try { stopSound(); } catch (e) {} stopSound = null; } };
+
+  const play = () => {
+    if (playing) return;
+    playing = true;
+    if (audioEl) { audioEl.play().catch((e) => { window.__error = 'audio: ' + e.message; }); }
+    else ownT0 = performance.now();
+    startScore(currentT());
+    playBtn.textContent = '❚❚ Pause';
+  };
+  const pause = () => {
+    if (!playing) return;
+    playing = false;
+    if (audioEl) audioEl.pause();
+    else ownBase = currentT();
+    stopScore();
+    playBtn.textContent = '▶ Play';
+  };
+  playBtn.onclick = () => (playing ? pause() : play());
+
+  scrub.addEventListener('pointerdown', () => { scrubbing = true; });
+  scrub.addEventListener('pointerup', () => { scrubbing = false; });
+  scrub.addEventListener('input', () => {
+    const t = parseFloat(scrub.value);
+    stopScore();
+    if (audioEl) audioEl.currentTime = t;
+    else { ownBase = t; ownT0 = performance.now(); }
+    drawFrame(t);
+    if (playing) startScore(t);
+  });
+
+  soundTgl.onchange = () => {
+    soundOn = soundTgl.checked;
+    if (!soundOn) stopScore();
+    else if (playing) startScore(currentT());
+  };
+
+  const loadVOFile = (file) => {
+    if (!file) return;
+    if (audioEl) { audioEl.pause(); audioEl = null; }
+    stopScore();
+    const url = URL.createObjectURL(file);
+    audioEl = new Audio(url);
+    audioEl.preload = 'auto';
+    audioEl.addEventListener('ended', () => {
+      stopScore();
+      if (loopTgl.checked) { audioEl.currentTime = 0; audioEl.play(); startScore(0); }
+      else { playing = false; playBtn.textContent = '▶ Play'; }
+    });
+    audioEl.addEventListener('loadedmetadata', () => {
+      voState.textContent = 'Voiceover loaded: ' + file.name + ' (' + audioEl.duration.toFixed(2) + 's) — audio is the clock.';
+    });
+    drawFrame(currentT());
+  };
+  document.getElementById('loadBtn').onclick = () => document.getElementById('fileIn').click();
+  document.getElementById('fileIn').addEventListener('change', (e) => loadVOFile(e.target.files[0]));
+  const drop = document.getElementById('drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); loadVOFile(e.dataTransfer.files[0]); });
+
+  // render hooks (used by the headless render; also handy in the console)
+  window.seek = (t) => {
+    t = Math.max(0, Math.min(DURATION, t));
+    stopScore();
+    if (audioEl) audioEl.currentTime = t;
+    else { ownBase = t; ownT0 = performance.now(); }
+    drawFrame(t);
+    return true;
+  };
+  window.frameJPEG = (q) => canvas.toDataURL('image/jpeg', q == null ? 0.92 : q);
+  // headless render: draw frames [start, start+count) at 30fps and return JPEG dataURLs
+  window.renderFrames = (start, count, q) => {
+    const out = [];
+    for (let f = start; f < start + count; f++) {
+      window.seek(f / 30);
+      out.push(canvas.toDataURL('image/jpeg', q == null ? 0.92 : q));
+    }
+    return out;
+  };
+
+  // ---- offline FX render -> WAV base64, split into 1MB chunks for CDP transfer ----
+  function wavBase64(inter, sr) {
+    const n = inter.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+    ws(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, inter[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  window.renderFX = async () => {
+    const r = await SOUND.renderOffline(window.scoreSound, DURATION, 48000, { voiceover: true });
+    const b64 = wavBase64(r.inter, r.sr);
+    window.__fxChunks = [];
+    for (let i = 0; i < b64.length; i += 1024 * 1024) window.__fxChunks.push(b64.slice(i, i + 1024 * 1024));
+    return { chunks: window.__fxChunks.length, peak: r.peak, frames: r.frames, sr: r.sr };
+  };
+  window.fxChunk = (i) => window.__fxChunks[i];
+
+  // main loop: draw at the current clock time while playing; hold otherwise.
+  const loop = () => {
+    let t = currentT();
+    if (playing && t >= DURATION) {
+      if (loopTgl.checked) {
+        if (audioEl) { audioEl.currentTime = 0; }
+        else { ownBase = 0; ownT0 = performance.now(); }
+        stopScore(); startScore(0);
+        t = 0;
+      } else { pause(); t = DURATION; }
+    }
+    drawFrame(t);
+    requestAnimationFrame(loop);
+  };
+
+  (async () => {
+    try {
+      const specs = ['400 96px "Anton"', '400 120px "Anton"', '400 170px "Anton"', '400 110px "Anton"',
+        '400 72px "Anton"', '400 84px "Anton"', '400 92px "Anton"', '400 54px "Anton"',
+        '700 26px "Oswald"', '700 28px "Oswald"', '700 22px "Oswald"', '700 20px "Oswald"', '700 16px "Oswald"', '700 15px "Oswald"',
+        '700 34px "Libre Baskerville"', '700 36px "Libre Baskerville"', '700 40px "Libre Baskerville"',
+        'italic 400 38px "Libre Baskerville"', 'italic 400 18px "Libre Baskerville"', 'italic 400 17px "Libre Baskerville"'];
+      await Promise.all(specs.map((f) => document.fonts.load(f, 'AaZz09$38.3?')));
+      await document.fonts.ready;
+      window.__fonts = [...document.fonts].map((f) => f.family + ' ' + f.weight + ' ' + f.status).join(' | ');
+      drawFrame(0); // warm-up: builds all cached sprites once
+      window.__ready = true;
+      requestAnimationFrame(loop);
+    } catch (e) { window.__error = (e && e.message) || String(e); }
+  })();
+</script>
+</body>
+</html>

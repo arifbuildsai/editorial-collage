@@ -1,0 +1,17 @@
+# Render outputs — never committed
+*.mp4
+*.wav
+tmp/
+frames/
+chrome-profile/
+
+# Dependencies / caches
+node_modules/
+__pycache__/
+*.log
+.DS_Store
+
+# Note: storyboard panel PNGs are build outputs in a working project, but the
+# demo's panels in examples/demo/storyboard/ are committed on purpose — they
+# are the demo's proof. If you scaffold a project inside this repo, add its
+# storyboard/*.png to this file or keep the project outside the repo.

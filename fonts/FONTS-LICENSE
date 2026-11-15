@@ -1,0 +1,19 @@
+# Fonts in this repo
+
+The three families in `fonts/` are bundled as woff2 so the renderer never
+needs the network (Google Fonts do not load in headless Chrome on the machine
+this skill was built on). They are all licensed under the **SIL Open Font
+License 1.1** and free to use, share, and embed:
+
+- **Anton** (400) — big condensed headlines. By Vernon Adams.
+- **Oswald** (400, 700) — labels, kickers, tags. By Vernon Adams.
+- **Libre Baskerville** (400, 700, italic 400) — newspaper headlines, decks,
+  body serif. By Pablo Impallari.
+
+`fonts-local.css` loads them with `@font-face` from the same folder.
+`fonts.css` is not used (it points at Google Fonts).
+
+The OFL permits use, study, modification, and redistribution of the fonts,
+including embedding in documents and videos, provided the fonts themselves
+are not sold on their own and any modified version is not distributed under
+the original names. Full license text: https://openfontlicense.org/

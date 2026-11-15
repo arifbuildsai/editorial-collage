@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Storyboard — How does AI learn? (demo)</title>
+<link rel="stylesheet" href="../../../fonts/fonts-local.css">
+<style>
+  html, body { margin: 0; padding: 0; background: #efe9db; color: #1a1816;
+    font-family: "Libre Baskerville", Georgia, serif; }
+  .page { width: 1400px; margin: 0 auto; padding: 28px 20px 40px; }
+  h1 { font-family: "Anton", sans-serif; font-size: 44px; margin: 0 0 4px; letter-spacing: 1px; }
+  .sub { font-family: "Oswald", sans-serif; font-size: 19px; color: #5a5348; margin-bottom: 6px; }
+  .meta { font-size: 15px; color: #5a5348; margin-bottom: 22px; }
+  .meta b { color: #1a1816; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .card { background: #f5f1e7; border: 1px solid #d8cfb8; box-shadow: 0 3px 10px rgba(40,28,15,.18); padding: 12px; }
+  .card canvas { display: block; width: 640px; height: 360px; background: #f0e9d9; }
+  .cap { padding: 10px 4px 2px; font-size: 15px; line-height: 1.5; }
+  .cap .beat { font-family: "Oswald", sans-serif; font-weight: 700; font-size: 18px; }
+  .cap .beat span { color: #b8483a; }
+  .cap .row { margin: 3px 0; }
+  .cap .lbl { font-family: "Oswald", sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px; color: #5a5348; }
+  .assume { margin-top: 28px; background: #f5f1e7; border: 1px solid #d8cfb8; padding: 16px 20px; box-shadow: 0 3px 10px rgba(40,28,15,.18); }
+  .assume h2 { font-family: "Anton", sans-serif; font-size: 26px; margin: 0 0 8px; }
+  .assume li { font-size: 15px; line-height: 1.55; margin: 5px 0; }
+  .note { margin-top: 16px; font-size: 14px; color: #5a5348; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>HOW DOES AI LEARN?</h1>
+  <div class="sub">EDITORIAL ESSAY COLLAGE &middot; 10-SECOND DEMO &middot; STORYBOARD</div>
+  <div class="meta">Voiceover: <b>George (ElevenLabs stock)</b> &middot; <b>vo-final.mp3 — 9.43s, 26 words, last word ends 9.04s</b> &middot; Key frame = beat end &minus; 0.2s &middot; Canvas 1280&times;720, shown at 640&times;360</div>
+  <div class="grid" id="grid"></div>
+  <div class="assume">
+    <h2>FACTS &amp; NUMBERS ASSUMED</h2>
+    <ul>
+      <li><b>"In 1958"</b> — Frank Rosenblatt's perceptron was demonstrated in 1958 (Cornell Aeronautical Laboratory / US Navy funding).</li>
+      <li><b>"Learned to tell shapes apart"</b> — the perceptron learned to distinguish simple visual patterns (e.g. cards with shapes) from examples, adjusting its weights when it was wrong.</li>
+      <li><b>"Every mistake nudged its wires"</b> — the perceptron learning rule: on a wrong answer, adjust the weights a little in the direction of the right one. A simplification for a 10-second demo, stated as the core idea, not the full algorithm.</li>
+      <li><b>The machine print is an illustration</b>, not a photograph of the real perceptron hardware.</li>
+    </ul>
+  </div>
+  <div class="note">Demo storyboard — built with the Editorial Essay Collage skill. The full animation is built exactly as storyboarded, reusing this page's drawing code (my-style.js).</div>
+</div>
+<script src="../../../lib/harness.js"></script>
+<script src="../../../styles/editorial-collage.js"></script>
+<script src="../my-style.js"></script>
+<script>
+  window.__error = null;
+  window.onerror = (msg, src, line, col) => { window.__error = msg + ' @ ' + src + ':' + line + ':' + col; };
+  const CAPS = [
+    { beat: 1, time: '0.08 – 5.32', text: 'Clipping: “THE PERCEPTRON” · “A machine that learned to tell shapes apart” (highlight on “apart”) · halftone print of the machine · “1958”',
+      flow: 'Cold open — paper, no previous panel. The hook lands on the first line.',
+      sound: 'Room bed starts. Paper slide as the clipping rises. Tape tear. Soft pop as the machine print drops. Highlighter sweep on “apart”. Marker ring on the lens as “wrong” is spoken.' },
+    { beat: 2, time: '6.10 – 9.04', text: '“EVERY MISTAKE” · “NUDGED ITS WIRES” · “IT GOT IT RIGHT” (highlight on “RIGHT”) · “A NUDGE” tag + ink arrow between two nodes',
+      flow: 'Sheet transition — a new paper sheet slides up over the machine. What it is → how it learns.',
+      sound: 'Paper slide. Three strip drops. Sharpie arrow draw. Highlighter sweep on “RIGHT”. Success ding. Resolve.' },
+  ];
+  const grid = document.getElementById('grid');
+  CAPS.forEach((cap, i) => {
+    const card = document.createElement('div'); card.className = 'card';
+    const cv = document.createElement('canvas'); cv.id = 'panel-' + (i + 1); cv.width = 1280; cv.height = 720;
+    card.appendChild(cv);
+    const d = document.createElement('div'); d.className = 'cap';
+    d.innerHTML = '<div class="beat">BEAT ' + cap.beat + ' <span>&middot; ' + cap.time + '</span></div>'
+      + '<div class="row"><span class="lbl">ON SCREEN — </span>' + cap.text + '</div>'
+      + '<div class="row"><span class="lbl">FROM PREVIOUS — </span>' + cap.flow + '</div>'
+      + '<div class="row"><span class="lbl">KEY SOUNDS — </span>' + cap.sound + '</div>';
+    card.appendChild(d);
+    grid.appendChild(card);
+  });
+  window.panelDataURL = (i) => document.getElementById('panel-' + i).toDataURL('image/png');
+  (async () => {
+    try {
+      const specs = ['400 96px "Anton"', '400 120px "Anton"', '400 170px "Anton"', '400 110px "Anton"',
+        '700 26px "Oswald"', '700 28px "Oswald"', '700 34px "Libre Baskerville"', '700 36px "Libre Baskerville"',
+        'italic 400 38px "Libre Baskerville"', 'italic 400 18px "Libre Baskerville"'];
+      await Promise.all(specs.map((f) => document.fonts.load(f, 'AaZz09$38.3?')));
+      await document.fonts.ready;
+      window.__fonts = [...document.fonts].map((f) => f.family + ' ' + f.weight + ' ' + f.status).join(' | ');
+      for (let i = 0; i < CAPS.length; i++) {
+        const cv = document.getElementById('panel-' + (i + 1));
+        window.MyStyle.drawPanel(cv.getContext('2d'), i);
+      }
+      window.__ready = true;
+    } catch (e) { window.__error = (e && e.message) || String(e); }
+  })();
+</script>
+</body>
+</html>
